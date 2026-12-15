@@ -1,0 +1,10 @@
+﻿bin/
+obj/
+*.user
+*.db
+*.db-shm
+*.db-wal
+.vs/
+TestResults/
+coverage*.xml
+appsettings.Production.json
