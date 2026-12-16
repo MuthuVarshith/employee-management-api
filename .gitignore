@@ -8,3 +8,9 @@ obj/
 TestResults/
 coverage*.xml
 appsettings.Production.json
+
+# Frontend (Vite + React)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+.playwright-mcp/

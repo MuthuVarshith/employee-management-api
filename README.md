@@ -7,6 +7,9 @@ Built as a portfolio project to demonstrate production-shaped C#/.NET backend en
 layered architecture, dependency injection, async data access, validation, centralised error
 handling and tests that run in CI.
 
+A React + TypeScript frontend in `frontend/` consumes the API — see
+[Screenshots](#screenshots) and [Frontend](#frontend).
+
 ## Architecture
 
 A four-project layered solution. Dependencies point inwards only: the API knows Infrastructure,
@@ -119,6 +122,66 @@ dotnet test
 real EF Core, only the database swapped. Coverage includes positive paths, negative paths,
 boundary values (hire date, page size), role-based access control and the login enumeration guard.
 
+## Screenshots
+
+The React frontend, running against this API with seeded data.
+
+| Dashboard | Employees |
+| --- | --- |
+| ![Dashboard](docs/screenshots/01-dashboard.png) | ![Employees](docs/screenshots/02-employees.png) |
+
+| Departments | Add department |
+| --- | --- |
+| ![Departments](docs/screenshots/03-departments.png) | ![Add department](docs/screenshots/04-add-department.png) |
+
+A rejected business rule, showing the API's own message and its trace id, and the same employee
+list seen by a Manager — who may add and edit but not delete, matching the API's `[Authorize]`
+attributes:
+
+| Rule violation surfaced | Manager role |
+| --- | --- |
+| ![Rule violation](docs/screenshots/05-rule-violation.png) | ![Manager role](docs/screenshots/06-manager-role.png) |
+
+## Frontend
+
+A React single-page app in `frontend/`, talking to this API over the same JSON contract.
+
+- **React 19 + TypeScript + Vite.** `npm run build` typechecks and bundles.
+- **React Router 7** for routing, with a `RequireAuth` guard that redirects anonymous users to
+  the sign-in page and remembers where they were going.
+- **TanStack Query** for server state: caching, request de-duplication, and invalidation after
+  a write so lists refresh without a manual reload.
+- **One fetch wrapper** (`src/api/client.ts`) attaches the bearer token, parses RFC 7807 problem
+  responses into a typed `ApiError`, and raises an app-wide event on 401 so an expired token
+  signs the user out rather than leaving a dead page.
+- **Role-aware UI.** Controls the API would reject are not rendered: departments are read-only
+  below Admin, and Delete is Admin-only. This is a convenience, not a security boundary — the
+  API authorises every request regardless.
+- **Vite dev proxy** forwards `/api` to this service, so the browser sees one origin and the
+  API needs no CORS configuration.
+
+### Running the frontend
+
+Start the API first, then:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+It serves on <http://localhost:5173> and proxies `/api` to `http://localhost:5073`. Point it
+elsewhere with `VITE_API_TARGET`.
+
+Sign in with the admin credentials the API prints on first run in Development. Other accounts
+are created through `POST /api/auth/register`, which is Admin-only.
+
+### Token storage
+
+The JWT is kept in `sessionStorage`, so it dies with the tab. Both `sessionStorage` and
+`localStorage` are readable by injected script, so neither defends against XSS; this is the
+narrower of the two. An httpOnly cookie would be the real fix and is not implemented here.
+
 ## Verified behaviour
 
 Checked against a running instance, not only by unit tests:
@@ -131,10 +194,22 @@ Checked against a running instance, not only by unit tests:
 - `DELETE` of a department that still has employees → 400
 - `/swagger/v1/swagger.json` → 200, all routes documented
 
+Through the React frontend, against the same running instance:
+
+- sign in as Admin → dashboard renders live headcount and recent hires
+- create a department through the dialog → list refreshes from 4 to 5 without a reload
+- delete a department that still has employees → the API's message and trace id are shown, and
+  nothing is deleted
+- sign in as Manager → department write controls and the employee Delete button are absent,
+  matching the API's role attributes
+- sign out → redirected to the sign-in page and the token is cleared
+
 ## Limitations
 
 - Refresh tokens are not implemented; the access token is the whole session.
 - Verified against SQLite. The SQL Server path is configured and the migration targets it, but
   it has not been run against a live SQL Server instance.
 - No rate limiting on the login endpoint yet.
+- The frontend has no automated tests; it was verified by driving the running app.
+- CI builds and tests the .NET solution only — the frontend build is not yet a CI step.
 
