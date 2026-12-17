@@ -1,6 +1,6 @@
 ﻿# Employee Management API
 
-ASP.NET Core 8 Web API for employee and department management, with JWT authentication,
+ASP.NET Core 10 Web API for employee and department management, with JWT authentication,
 role-based access control, EF Core persistence and an automated test suite.
 
 Built as a portfolio project to demonstrate production-shaped C#/.NET backend engineering:

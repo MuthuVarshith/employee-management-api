@@ -1,5 +1,5 @@
 ﻿# Build stage: restore and publish against the SDK image.
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
 
 COPY *.sln ./
@@ -15,7 +15,7 @@ COPY . .
 RUN dotnet publish src/EmployeeManagement.Api/EmployeeManagement.Api.csproj -c Release -o /app --no-restore
 
 # Runtime stage: the ASP.NET image only, so the SDK never ships to production.
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app .
 
