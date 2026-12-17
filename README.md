@@ -44,7 +44,7 @@ be unit-tested against mocks in milliseconds. Swapping SQL Server for SQLite is 
 
 ## Running it
 
-Requires the .NET 8 SDK.
+Requires the .NET 10 SDK.
 
 ```bash
 dotnet restore
